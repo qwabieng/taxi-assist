@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import type { ActionResult } from '@/lib/vehicles/actions';
 import type { VehicleOnboardingFeeStatus } from '@/lib/vehicles/onboarding-fees';
-import { formatOnboardingFeeZar } from '@/lib/vehicles/onboarding-fees';
+import { formatOnboardingFeeZar } from '@/lib/vehicles/format-onboarding-fee';
 
 export type VehicleDoc = {
   document_id: string;
