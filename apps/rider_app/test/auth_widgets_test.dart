@@ -63,9 +63,13 @@ void main() {
       await tester.enterText(fields.at(3), 'password123');
       await tester.enterText(fields.at(4), 'different');
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+      final submit = find.widgetWithText(FilledButton, 'Create account');
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
       await tester.pump();
 
+      await tester.scrollUntilVisible(find.text('Passwords do not match'), 50,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('Passwords do not match'), findsOneWidget);
     });
   });
