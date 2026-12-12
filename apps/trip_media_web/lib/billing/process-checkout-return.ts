@@ -1,10 +1,7 @@
-import { verifyPayfastSignature } from '@/lib/payfast/signature';
-import { confirmPayfastPayment } from '@/lib/payfast/confirm-payment';
 import {
   buildPayfastPaymentRef,
   parsePayfastPaymentRef,
 } from '@/lib/payfast/payment-ref';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export type CheckoutReturnState =
@@ -13,12 +10,6 @@ export type CheckoutReturnState =
   | { status: 'failed'; message: string }
   | { status: 'cancelled' }
   | null;
-
-function payfastFieldsFromParams(params: Record<string, string | undefined>) {
-  return Object.fromEntries(
-    Object.entries(params).filter(([, value]) => value != null && value !== ''),
-  ) as Record<string, string>;
-}
 
 function resolvePaymentRef(params: Record<string, string | undefined>) {
   const fromPayfast = params.m_payment_id
@@ -88,31 +79,9 @@ export async function processCheckoutReturn(
     };
   }
 
-  const payfastStatus = String(params.payment_status || '').toUpperCase();
-  const payfastFields = payfastFieldsFromParams(params);
-  const passphrase = process.env.PAYFAST_PASSPHRASE;
-
-  if (payfastStatus === 'COMPLETE') {
-    if (payfastFields.signature && !verifyPayfastSignature(payfastFields, passphrase)) {
-      return { status: 'failed', message: 'Could not verify payment signature.' };
-    }
-
-    const admin = createSupabaseAdminClient();
-    const { error } = await confirmPayfastPayment(admin, parsed, payfastFields);
-
-    if (error) {
-      return { status: 'failed', message: 'Payment confirmation failed. Contact support if charged.' };
-    }
-
-    return {
-      status: 'complete',
-      kind,
-      campaignId: parsed.campaignId,
-      packageName: pkg?.name,
-    };
-  }
-
-  if (payfastStatus === 'FAILED' || payfastStatus === 'CANCELLED') {
+  // The return URL is user-controlled, so it never confirms anything. Only the signed and
+  // PayFast-validated ITN (app/api/payfast-webhook) moves a payment to complete.
+  if (payment.status === 'failed' || payment.status === 'cancelled') {
     return { status: 'failed', message: 'Payment was not completed.' };
   }
 
