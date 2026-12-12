@@ -229,15 +229,8 @@ class TripService {
       final tripJson = Map<String, dynamic>.from(res['trip'] as Map);
       final trip = Trip.fromJson(tripJson);
 
-      if (paymentMethod == 'WALLET' &&
-          estimatedFare != null &&
-          estimatedFare > 0) {
-        AppLog.i('trip.request', 'wallet_debit', {'amount': estimatedFare});
-        await _ref.read(supabaseServiceProvider).debitWalletForTrip(
-              tripId: trip.tripId,
-              amount: estimatedFare,
-            );
-      }
+      // Wallet trips are charged by the database when the trip row is created, using the
+      // server-computed fare, and refunded automatically if the trip is cancelled.
 
       AppLog.i('trip.request', 'completed', {'tripId': trip.tripId});
       return trip;

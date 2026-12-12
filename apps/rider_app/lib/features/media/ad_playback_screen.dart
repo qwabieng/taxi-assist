@@ -14,12 +14,15 @@ class AdPlaybackScreen extends ConsumerStatefulWidget {
     required this.tripId,
     this.campaignId,
     this.videoUrl,
+    this.storageBucket,
     this.advertiser,
   });
 
   final String tripId;
   final String? campaignId;
+  /// Storage path (or absolute URL) of the creative returned by get_next_ads_for_trip.
   final String? videoUrl;
+  final String? storageBucket;
   final String? advertiser;
 
   @override
@@ -32,9 +35,6 @@ class _AdPlaybackScreenState extends ConsumerState<AdPlaybackScreen> {
   var _rating = 5;
   final _comment = TextEditingController();
   var _phase = _AdPhase.intro;
-
-  static const _fallbackVideo =
-      'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4';
 
   @override
   void dispose() {
@@ -88,17 +88,21 @@ class _AdPlaybackScreenState extends ConsumerState<AdPlaybackScreen> {
   }
 
   Future<void> _startPlayback() async {
+    final path = widget.videoUrl;
+    if (path == null || path.isEmpty) {
+      await _playbackFailed('missing_video');
+      return;
+    }
     setState(() => _phase = _AdPhase.playback);
     await _recordEvent('STARTED');
 
-    final url = (widget.videoUrl != null &&
-            widget.videoUrl!.startsWith('http'))
-        ? widget.videoUrl!
-        : _fallbackVideo;
-    AppLog.i('ui.adPlayback', 'play', {'urlHost': Uri.tryParse(url)?.host});
-
-    _controller = VideoPlayerController.networkUrl(Uri.parse(url));
     try {
+      final url = await ref.read(supabaseServiceProvider).signedAdVideoUrl(
+            path,
+            bucket: widget.storageBucket ?? 'partner-ad-creatives',
+          );
+      AppLog.i('ui.adPlayback', 'play', {'urlHost': Uri.tryParse(url)?.host});
+      _controller = VideoPlayerController.networkUrl(Uri.parse(url));
       await _controller!.initialize();
       await _controller!.play();
       _controller!.addListener(() {
@@ -114,14 +118,17 @@ class _AdPlaybackScreenState extends ConsumerState<AdPlaybackScreen> {
       });
     } catch (e, st) {
       AppLog.e('ui.adPlayback', 'video_failed', error: e, stackTrace: st);
-      await Future<void>.delayed(const Duration(seconds: 3));
-      if (mounted) {
-        setState(() {
-          _watchedSeconds = 5;
-          _phase = _AdPhase.rate;
-        });
-      }
+      await _playbackFailed('video_failed');
     }
+  }
+
+  /// The ad could not be shown: record it as abandoned (no credit) and close.
+  Future<void> _playbackFailed(String reason) async {
+    AppLog.w('ui.adPlayback', 'playback_failed', {'reason': reason});
+    await _recordEvent('ABANDONED');
+    if (!mounted) return;
+    showAppToast('This ad could not be played. No credit was recorded.');
+    Navigator.of(context).pop();
   }
 
   Future<void> _complete() async {

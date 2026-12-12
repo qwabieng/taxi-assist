@@ -93,6 +93,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
             tripId: widget.trip.tripId,
             campaignId: '${paid['campaign_id']}',
             videoUrl: paid['video_path'] as String?,
+            storageBucket: paid['storage_bucket'] as String?,
             advertiser: paid['advertiser'] as String?,
           ),
         ),
