@@ -26,7 +26,7 @@ export default async function CreativesPage() {
 
   const creativeIds = (creatives ?? []).map((entry) => entry.id);
 
-  let linkedCounts = new Map<string, number>();
+  const linkedCounts = new Map<string, number>();
   if (creativeIds.length > 0) {
     const { data: campaigns } = await supabase
       .from('ad_campaigns')
