@@ -101,6 +101,8 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     final fareCtrl = TextEditingController(
       text: t.estimatedFare?.toStringAsFixed(2) ?? '',
     );
+    // Wallet trips were charged up front; the server keeps that amount as the final fare.
+    final prepaid = (t.paymentMethod ?? '').toUpperCase() == 'WALLET';
     try {
       final dist = _lastPosition != null
           ? ref.read(tripServiceProvider).distanceMetersBetween(
@@ -125,9 +127,11 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
             children: [
               TextField(
                 controller: fareCtrl,
-                decoration: const InputDecoration(
+                readOnly: prepaid,
+                decoration: InputDecoration(
                   labelText: 'Final fare (R)',
-                  border: OutlineInputBorder(),
+                  helperText: prepaid ? 'Paid from rider wallet' : null,
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
@@ -158,7 +162,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       final fare = double.tryParse(fareCtrl.text.trim());
       await ref.read(tripServiceProvider).endTrip(
             t.tripId,
-            finalFare: fare,
+            finalFare: prepaid ? null : fare,
             finalDistance: dist,
           );
       // Realtime keeps this COMPLETED trip mounted until rated; open ratings.
