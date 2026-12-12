@@ -56,6 +56,7 @@ export function CampaignWizard({
   const [pending, startTransition] = useTransition()
   const [campaignId, setCampaignId] = useState(initial?.campaign_id)
   const [paymentStatus, setPaymentStatus] = useState(initial?.payment_status ?? "pending")
+  const funded = paymentStatus === "paid" || paymentStatus === "trial"
 
   const form = useForm<CampaignDraftInput>({
     resolver: zodResolver(campaignDraftSchema) as unknown as Resolver<CampaignDraftInput>,
@@ -271,7 +272,7 @@ export function CampaignWizard({
                 </div>
               </div>
             ) : null}
-            {paymentStatus === "paid" ? (
+            {funded ? (
               <p className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm text-emerald-100">
                 Payment complete. Continue to attach your creative and destination, then submit for review.
               </p>
@@ -336,7 +337,7 @@ export function CampaignWizard({
             <Row label="Package" value={selectedPackage?.name ?? "—"} />
             {!isSubscription ? <Row label="Impressions" value={impressions.toLocaleString()} /> : null}
             {pricing ? <Row label="Total paid" value={formatZarFromCents(pricing.total_cents)} /> : null}
-            <Row label="Payment" value={paymentStatus === "paid" ? "Paid" : "Pending — return to Package & pay"} />
+            <Row label="Payment" value={paymentStatus === "trial" ? "Free trial" : funded ? "Paid" : "Pending — return to Package & pay"} />
           </div>
         ) : null}
 
@@ -352,7 +353,7 @@ export function CampaignWizard({
             </button>
           ) : null}
 
-          {step === 1 && paymentStatus !== "paid" ? (
+          {step === 1 && !funded ? (
             <>
               <button
                 type="button"
@@ -389,7 +390,7 @@ export function CampaignWizard({
             </button>
           ) : null}
 
-          {step === STEPS.length - 1 && paymentStatus === "paid" ? (
+          {step === STEPS.length - 1 && funded ? (
             <button
               type="button"
               disabled={pending}
@@ -400,7 +401,7 @@ export function CampaignWizard({
             </button>
           ) : null}
 
-          {step === STEPS.length - 1 && paymentStatus !== "paid" ? (
+          {step === STEPS.length - 1 && !funded ? (
             <button
               type="button"
               disabled={pending}

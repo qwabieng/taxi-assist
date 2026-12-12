@@ -55,6 +55,9 @@ export default async function CampaignsPage({
     .eq('partner_id', context.partner.id)
     .order('created_at', { ascending: false });
 
+  const { data: trialStatus } = await supabase.rpc('partner_trial_status', { p_partner_id: context.partner.id });
+  const trialEligible = Boolean((trialStatus as { eligible?: boolean } | null)?.eligible);
+
   const filtered = filterStatus
     ? (campaigns ?? []).filter((c) => c.status === filterStatus)
     : campaigns ?? [];
@@ -122,7 +125,7 @@ export default async function CampaignsPage({
                   <td className='px-4 py-4 align-top capitalize'>{campaign.payment_status ?? 'pending'}</td>
                   <td className='px-4 py-4 align-top'>
                     {canManage ? (
-                      <CampaignActions campaignId={campaign.campaign_id} status={campaign.status} paymentStatus={campaign.payment_status ?? 'pending'} />
+                      <CampaignActions campaignId={campaign.campaign_id} status={campaign.status} paymentStatus={campaign.payment_status ?? 'pending'} trialEligible={trialEligible} />
                     ) : null}
                   </td>
                 </tr>

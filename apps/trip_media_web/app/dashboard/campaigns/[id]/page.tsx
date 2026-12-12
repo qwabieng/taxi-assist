@@ -50,6 +50,10 @@ export default async function CampaignDetailPage({
 
   if (!campaign) redirect('/dashboard/campaigns');
 
+  const { data: trialStatus } = await supabase.rpc('partner_trial_status', { p_partner_id: context.partner.id });
+  const trialEligible = Boolean((trialStatus as { eligible?: boolean } | null)?.eligible);
+
+
   if (query.checkout === 'return' || query.checkout === 'topup_return') {
     const latestPayment = (payments ?? []).find((p) =>
       query.checkout === 'topup_return' ? p.payment_kind === 'topup' : p.payment_kind === 'initial',
@@ -161,6 +165,7 @@ export default async function CampaignDetailPage({
         campaignId={id}
         status={campaign.status}
         paymentStatus={campaign.payment_status ?? 'pending'}
+        trialEligible={trialEligible}
       />
     </div>
   );
