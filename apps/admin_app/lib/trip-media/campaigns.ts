@@ -12,7 +12,7 @@ export type CampaignStatus =
   | 'CANCELLED'
   | 'CANCELLATION_PENDING';
 
-export type PaymentStatus = 'pending' | 'paid' | 'refunded';
+export type PaymentStatus = 'pending' | 'paid' | 'trial' | 'refunded';
 
 export interface CampaignRow {
   campaignId: string;
