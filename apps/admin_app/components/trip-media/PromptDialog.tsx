@@ -38,15 +38,22 @@ export function PromptDialog({
   const descId = useId()
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
 
-  useEffect(() => {
+  // Reset the form when the dialog opens (state adjusted during render, not in an effect).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) {
       setValue(defaultValue ?? "")
       setError(null)
       setSubmitting(false)
-      const t = setTimeout(() => inputRef.current?.focus(), 30)
-      return () => clearTimeout(t)
     }
-  }, [open, defaultValue])
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const t = setTimeout(() => inputRef.current?.focus(), 30)
+    return () => clearTimeout(t)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
