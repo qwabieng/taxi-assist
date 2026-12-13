@@ -33,3 +33,12 @@
 **/.temp/
 supabase/.branches/
 .vercel
+
+# Flutter per-environment client config (written into assets/default.env at build time)
+apps/*/env/*.env
+# Android signing material — never commit
+**/android/key.properties
+**/*.jks
+**/*.keystore
+dist/
+**/android/.kotlin/
