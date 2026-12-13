@@ -42,3 +42,4 @@ apps/*/env/*.env
 **/*.keystore
 dist/
 **/android/.kotlin/
+scripts/release/__pycache__/
