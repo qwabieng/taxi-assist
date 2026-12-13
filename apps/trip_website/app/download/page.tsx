@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   description: "Download the Trip Rider and Trip Driver apps for Android.",
 }
 
-// Re-read the manifest at most every 5 minutes; downloads themselves are signed per request.
-export const revalidate = 300
+// Re-read the manifest at most every minute; downloads themselves are signed per request.
+export const revalidate = 60
 
 const APP_INFO: Record<AppId, { name: string; blurb: string; icon: typeof Car }> = {
   rider: {

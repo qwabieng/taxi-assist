@@ -63,6 +63,9 @@ class Storage:
 
     def put(self, path: str, data: bytes, content_type: str, upsert: bool) -> None:
         headers = dict(self.headers, **{"Content-Type": content_type, "x-upsert": "true" if upsert else "false"})
+        # manifest.json / metadata.json change on every release: never let the storage CDN
+        # serve a stale copy (Supabase's default is max-age=3600). APKs are immutable per path.
+        headers["cache-control"] = "no-cache" if content_type == "application/json" else "max-age=31536000"
         req = urllib.request.Request(f"{self.base}/{path}", data=data, headers=headers, method="POST")
         try:
             with urllib.request.urlopen(req) as r:
