@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: web (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [admin_app, trip_website, trip_media_web]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npm run lint
+
+  flutter:
+    name: flutter (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [rider_app, driver_app]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.24.5
+          cache: true
+      # assets/default.env is listed in pubspec; CI only needs a placeholder.
+      - run: test -f assets/default.env || printf 'SUPABASE_URL=https://twemeqotfdbgfbrrztcd.supabase.co\nSUPABASE_ANON_KEY=ci\n' > assets/default.env
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  database:
+    name: database (fresh migrate + pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start a local Postgres with every migration applied
+        run: |
+          test -f supabase/config.toml || supabase init --force
+          supabase db start
+      - name: Run pgTAP suites
+        run: supabase test db
+
+  release-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell scripts parse
+        run: for f in scripts/release/*.sh; do bash -n "$f"; done
+      - name: No signing material or non-anon Supabase keys in the repo
+        run: |
+          if git ls-files | grep -E '(\.jks|\.keystore|key\.properties)$'; then
+            echo "signing material is tracked"; exit 1
+          fi
+          git ls-files 'apps/*/assets/*.env' 'apps/*/env/*' | python3 -c '
+          import base64, json, re, sys
+          bad = False
+          for path in sys.stdin.read().split():
+              for tok in re.findall(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", open(path).read()):
+                  role = json.loads(base64.urlsafe_b64decode(tok.split(".")[1] + "==")).get("role")
+                  if role != "anon":
+                      print(f"{path}: JWT with role={role}"); bad = True
+          sys.exit(1 if bad else 0)
+          '
