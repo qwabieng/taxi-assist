@@ -15,7 +15,7 @@ Only results that were run and observed are reported as done. Anything not execu
 | Web apps | Website, admin and partner apps live on production domains against the production project |
 | Download centre | Live; staging builds downloadable on the protected preview; production waits on signed builds |
 | Android | Staging APKs built, verified and published; production blocked on a signing key |
-| CI | Workflows written; not yet run |
+| CI | All jobs green on PR #1 (web, Flutter, fresh-database migrate + pgTAP 35/35, release hygiene) |
 | Secrets | Service role keys set in Vercel; PayFast and email secrets need the owner |
 
 ## 2. Issues found and fixed
@@ -36,7 +36,8 @@ P0/P1 items 1–13 are listed in the checklist. Found during this pass:
 | Vercel builds (preview and production, all three apps) | Ready |
 | Download flow on staging preview | 302 to signed URL, downloaded APK SHA-256 matches manifest; unknown app/ABI 404; anonymous visitors sent to Vercel SSO |
 | Production smoke | tripapp.co.za, /download, admin./login, media./login all 200 |
-| Not run | CI workflows; pgTAP on production; end-to-end PayFast sandbox payment; on-device install of the staging APKs |
+| CI on PR #1 | all jobs pass; fresh database applies all migrations; pgTAP 35/35 |
+| Not run | pgTAP on production; end-to-end PayFast sandbox payment; on-device install of the staging APKs |
 
 ## 4. Environments
 
@@ -65,7 +66,7 @@ APKs are split per ABI because the Supabase project limits uploads to 50 MB (the
 2. **Secrets.** Fill `scripts/release/secrets.example` into `~/.config/tripapp/<env>.secrets` and run `scripts/release/sync-secrets.sh <env> <file>` for staging and production; redeploy the partner app.
 3. **First admin.** Production starts empty: create the first admin account.
 4. **Optional cleanup.** Remove the unused service role key from the admin project: `cd apps/admin_app && vercel env rm SUPABASE_SERVICE_ROLE_KEY production --confirm-name SUPABASE_SERVICE_ROLE_KEY` (and `preview`).
-5. **Push** the branch and open a PR so CI runs.
+5. **Review and merge** PR #1.
 
 ## 7. Release scripts
 
