@@ -35,10 +35,10 @@ Status key: `[x]` fixed and verified, `[~]` fixed in code, verification pending,
 |---|---|---|
 | 14 | Staging (`twemeqotfdbgfbrrztcd`) and production (`uizzvjborqiclmuzadgq`) config per app | `[x]` mobile `env/<env>.env` + startup guard; Vercel Preview = staging, Production = production |
 | 15 | Flutter staging/production flavors with distinct application ids | `[x]` staging APK verified: `co.taxassist.taxi_assist_rider.staging`, "Trip Rider (Staging)", staging config only |
-| 16 | Production Android signing key | `[!]` no TripApp keystore exists; Gradle refuses production release builds until `android/key.properties` is provided |
+| 16 | Production Android signing key | `[x]` upload keystore created (kept outside the repo, in the `production` GitHub environment); production releases build on GitHub |
 | 17 | Website download centre backed by a release manifest in Supabase Storage | `[x]` staging: rider/driver builds published, download through preview verified (SHA-256 match); production page live, waiting on signed builds |
 | 18 | Vercel preview = staging, production = production env vars and domains | `[x]` all three apps redeployed; tripapp.co.za, admin., media. on production |
-| 19 | CI: lint, typecheck, tests, migration validation | `[~]` `.github/workflows/ci.yml` written, not yet run (runs on first push) |
+| 19 | CI: lint, typecheck, tests, migration validation | `[x]` all CI jobs green on PR #1, including fresh-database migrate + pgTAP 35/35 |
 | 20 | Server-only secrets set in each environment (service role, PayFast, email) | `[!]` service role set in Vercel; PayFast and email need the owner to run `scripts/release/sync-secrets.sh` |
 | 21 | Production database: all migrations and edge functions | `[x]` 41/41 migrations, 6 functions (webhooks without JWT, as on staging) |
 | 22 | `partner_role()` returned NULL for non-members, so `not in (...)` guards let them through (9 RPCs) | `[x]` fixed in `20261213090000`, verified by pgTAP |
