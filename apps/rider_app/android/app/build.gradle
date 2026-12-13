@@ -38,6 +38,20 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions "env"
+    productFlavors {
+        staging {
+            dimension "env"
+            applicationIdSuffix ".staging"
+            versionNameSuffix "-staging"
+            resValue "string", "app_name", "Trip Rider (Staging)"
+        }
+        production {
+            dimension "env"
+            resValue "string", "app_name", "Trip Rider"
+        }
+    }
+
     signingConfigs {
         release {
             if (keystorePropertiesFile.exists()) {
@@ -51,12 +65,21 @@ android {
 
     buildTypes {
         release {
-            // Use a real release key when key.properties exists (sideload-friendly).
-            // Falls back to debug signing for local `flutter run --release` without keystore.
+            // Real release key when key.properties exists. Without it only staging
+            // (and unflavored local) release builds fall back to debug signing;
+            // production release builds are refused below.
             signingConfig = keystorePropertiesFile.exists()
                     ? signingConfigs.release
                     : signingConfigs.debug
         }
+    }
+}
+
+// Never ship a production build signed with the debug key.
+gradle.taskGraph.whenReady { graph ->
+    def wantsProduction = graph.allTasks.any { it.name.contains("ProductionRelease") }
+    if (wantsProduction && !keystorePropertiesFile.exists()) {
+        throw new GradleException("Production release needs android/key.properties (upload keystore). See docs/release/android-signing.md.")
     }
 }
 

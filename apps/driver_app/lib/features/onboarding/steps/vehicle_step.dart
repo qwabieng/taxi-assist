@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 
 import '../../../shared/models/driver_enums.dart';
 import '../../../shared/models/vehicle_draft.dart';
-import '../../../shared/services/onboarding_payment_service.dart';
 import '../onboarding_notifier.dart';
 import '../onboarding_pick_helpers.dart';
 import '../widgets/vehicle_onboarding_fee_panel.dart';

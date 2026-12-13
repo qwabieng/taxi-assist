@@ -45,5 +45,6 @@ export async function confirmPayfastPayment(
     p_payment_id: parsed.paymentId,
     p_provider_payment_id: eventId,
     p_amount_cents: amountCents,
+    p_status: paymentStatus,
   });
 }

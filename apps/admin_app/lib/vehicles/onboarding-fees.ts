@@ -29,10 +29,7 @@ export interface OnboardingPaymentRow {
   category: string | null;
 }
 
-const formatZar = (cents: number) =>
-  new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(cents / 100);
-
-export { formatZar as formatOnboardingFeeZar };
+export { formatOnboardingFeeZar } from './format-onboarding-fee';
 
 export async function loadOnboardingFeeTiers(): Promise<Array<OnboardingFeeTier>> {
   const supabase = await createSupabaseServerClient();

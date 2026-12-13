@@ -2,15 +2,30 @@ import { NextResponse } from "next/server"
 import { confirmPayfastPayment } from "@/lib/payfast/confirm-payment"
 import { parsePayfastPaymentRef } from "@/lib/payfast/payment-ref"
 import { verifyPayfastSignature } from "@/lib/payfast/signature"
+import { validatePayfastItn } from "@/lib/payfast/validate-itn"
+import { logActionError, logActionWarn } from "@/lib/server-action-logger"
 import { createSupabaseAdminClient } from "@/lib/supabase/admin"
 
+// PayFast Instant Transaction Notification. This is the only place a campaign payment
+// becomes complete: signature, PayFast server validation, then amount-checked RPCs.
 export async function POST(request: Request) {
   const body = await request.text()
   const fields = Object.fromEntries(new URLSearchParams(body))
   const passphrase = process.env.PAYFAST_PASSPHRASE
 
   if (!verifyPayfastSignature(fields, passphrase)) {
+    logActionWarn("trip_media.payfast_itn", "invalid_signature", { m_payment_id: fields.m_payment_id })
     return NextResponse.json({ ok: false, error: "invalid_signature" }, { status: 400 })
+  }
+
+  if (process.env.PAYFAST_MERCHANT_ID && fields.merchant_id !== process.env.PAYFAST_MERCHANT_ID) {
+    logActionWarn("trip_media.payfast_itn", "merchant_mismatch", { m_payment_id: fields.m_payment_id })
+    return NextResponse.json({ ok: false, error: "merchant_mismatch" }, { status: 400 })
+  }
+
+  if (!(await validatePayfastItn(body))) {
+    logActionWarn("trip_media.payfast_itn", "validation_failed", { m_payment_id: fields.m_payment_id })
+    return NextResponse.json({ ok: false, error: "itn_not_valid" }, { status: 400 })
   }
 
   const parsed = parsePayfastPaymentRef(String(fields.m_payment_id || ""))
@@ -19,8 +34,9 @@ export async function POST(request: Request) {
   }
 
   const admin = createSupabaseAdminClient()
-  const eventId = String(fields.pf_payment_id || fields.m_payment_id)
   const paymentStatus = String(fields.payment_status || "").toUpperCase()
+  // pf_payment_id + status: PayFast may notify more than once per payment as status changes.
+  const eventId = `${fields.pf_payment_id || fields.m_payment_id}:${paymentStatus || "UNKNOWN"}`
 
   const { data: campaign } = await admin
     .from("ad_campaigns")
@@ -37,19 +53,23 @@ export async function POST(request: Request) {
   })
 
   if (eventError && !eventError.message.includes("duplicate key")) {
+    logActionError("trip_media.payfast_itn", "event_save_failed", eventError)
     return NextResponse.json({ ok: false, error: "event_save_failed" }, { status: 500 })
   }
 
-  if (eventError) {
-    return NextResponse.json({ ok: true, duplicate: true })
-  }
-
+  // Confirmation RPCs are idempotent, so a duplicate notification is safe to re-apply.
   const { data, error } = await confirmPayfastPayment(admin, parsed, fields)
 
   if (error) {
-    const errorCode = parsed.kind === "campaign" ? "confirm_failed" : "topup_confirm_failed"
-    return NextResponse.json({ ok: false, error: errorCode }, { status: 500 })
+    logActionError("trip_media.payfast_itn", "confirm_failed", error, { kind: parsed.kind })
+    return NextResponse.json({ ok: false, error: "confirm_failed" }, { status: 500 })
   }
 
-  return NextResponse.json({ ok: true, result: data })
+  const result = data as { ok?: boolean; error?: string } | null
+  if (result && result.ok === false && result.error !== "payment_not_complete") {
+    // Amount mismatch or double funding: acknowledge so PayFast stops retrying, keep it visible.
+    logActionWarn("trip_media.payfast_itn", "confirm_rejected", { kind: parsed.kind, error: result.error })
+  }
+
+  return NextResponse.json({ ok: true, duplicate: Boolean(eventError), result: data })
 }

@@ -1,6 +1,6 @@
 export const externalLinks = {
-  riderApp: process.env.NEXT_PUBLIC_RIDER_APP_STORE_URL || "/contact?topic=rider",
-  driverApp: process.env.NEXT_PUBLIC_DRIVER_APP_STORE_URL || "/contact?topic=driver",
+  riderApp: process.env.NEXT_PUBLIC_RIDER_APP_STORE_URL || "/download#rider",
+  driverApp: process.env.NEXT_PUBLIC_DRIVER_APP_STORE_URL || "/download#driver",
   tripMediaWeb: process.env.NEXT_PUBLIC_TRIP_MEDIA_WEB_URL || "/advertise",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@trip.example",
 }

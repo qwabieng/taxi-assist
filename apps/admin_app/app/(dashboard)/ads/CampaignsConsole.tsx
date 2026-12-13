@@ -149,7 +149,7 @@ export function CampaignsConsole({
                       <div className="mt-1 text-xs muted">{c.impressionsRemaining.toLocaleString()} left</div>
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <StatusPill tone={c.paymentStatus === "paid" ? "success" : "warning"}>
+                      <StatusPill tone={c.paymentStatus === "paid" || c.paymentStatus === "trial" ? "success" : "warning"}>
                         {c.paymentStatus}
                       </StatusPill>
                       {c.totalPaidCents > 0 ? (
@@ -290,7 +290,8 @@ function CampaignDrawer({
   }
 
   const totalImpressions = (campaign.impressionsPurchased ?? 0) + campaign.impressionsBonus
-  const canApprove = campaign.paymentStatus === "paid"
+  // Trial campaigns are funded by welcome credits instead of a payment.
+  const canApprove = campaign.paymentStatus === "paid" || campaign.paymentStatus === "trial"
 
   return (
     <div className="overflow-hidden rounded-2xl border border-token surface-1 shadow-[var(--shadow)]">
@@ -302,7 +303,7 @@ function CampaignDrawer({
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             <StatusPill tone={tone(campaign.status)}>{campaign.status.toLowerCase().replace(/_/g, " ")}</StatusPill>
-            <StatusPill tone={campaign.paymentStatus === "paid" ? "success" : "warning"}>
+            <StatusPill tone={campaign.paymentStatus === "paid" || campaign.paymentStatus === "trial" ? "success" : "warning"}>
               Payment {campaign.paymentStatus}
             </StatusPill>
             {campaign.startDate ? <StatusPill tone="muted">From {campaign.startDate}</StatusPill> : null}

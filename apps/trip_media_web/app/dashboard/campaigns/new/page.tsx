@@ -3,6 +3,7 @@ import { getPartnerContext } from '@/lib/partner';
 import { canManageCampaigns } from '@/lib/permissions';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { CampaignWizard } from '../CampaignWizard';
+import { requestTimeMs } from '@/lib/request-time';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export default async function NewCampaignPage() {
       .maybeSingle(),
   ]);
 
-  const now = Date.now();
+  const now = requestTimeMs();
   const prelaunchActive =
     promo &&
     new Date(promo.start_at).getTime() <= now &&

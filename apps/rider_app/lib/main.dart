@@ -5,6 +5,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/config/app_environment.dart';
 import 'core/utils/app_log.dart';
 
 Future<void> main() async {
@@ -37,6 +38,12 @@ Future<void> main() async {
     });
   }
 
+  // Fail closed: a staging build must never reach production (and vice versa).
+  AppEnvironment.assertBackend(
+    supabaseUrl: url,
+    bundledEnv: dotenv.env['APP_ENV'],
+  );
+
   await Supabase.initialize(
     url: url ?? '',
     publishableKey: anonKey ?? '',
@@ -53,7 +60,7 @@ Future<void> main() async {
     await SentryFlutter.init(
       (options) {
         options.dsn = sentryDsn;
-        options.environment = dotenv.env['SENTRY_ENV'] ?? 'development';
+        options.environment = dotenv.env['SENTRY_ENV'] ?? AppEnvironment.name;
         options.tracesSampleRate = 0.2;
       },
       appRunner: () => runApp(

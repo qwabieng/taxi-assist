@@ -19,6 +19,7 @@ import {
   canManageCreatives,
 } from '@/lib/permissions';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { requestTimeMs } from '@/lib/request-time';
 
 export const dynamic = 'force-dynamic';
 
@@ -107,7 +108,7 @@ export default async function DashboardPage({
 
   const trialEndDays = context.partner.trial_ends_at
     ? Math.ceil(
-        (new Date(context.partner.trial_ends_at).getTime() - Date.now()) /
+        (new Date(context.partner.trial_ends_at).getTime() - requestTimeMs()) /
           (24 * 60 * 60 * 1000),
       )
     : null;

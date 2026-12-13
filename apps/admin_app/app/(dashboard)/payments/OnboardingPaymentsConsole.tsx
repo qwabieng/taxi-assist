@@ -4,7 +4,7 @@ import { useTransition } from 'react';
 import { toast } from 'sonner';
 import { updateOnboardingFeeTier } from '@/lib/vehicles/onboarding-fee-actions';
 import type { OnboardingFeeTier, OnboardingPaymentRow } from '@/lib/vehicles/onboarding-fees';
-import { formatOnboardingFeeZar } from '@/lib/vehicles/onboarding-fees';
+import { formatOnboardingFeeZar } from '@/lib/vehicles/format-onboarding-fee';
 
 function fmt(iso: string | null) {
   if (!iso) return '—';

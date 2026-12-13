@@ -33,16 +33,15 @@ const ensurePartnerWorkspace = async (userId: string, email: string, companyName
 
   if (existingMember?.partner_id) {
     logActionInfo("trip_media.signup", "partner_workspace_exists", { userId, partnerId: existingMember.partner_id })
+    await provisionTrial(admin, existingMember.partner_id)
     return
   }
 
-  const trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
   const { data: partner, error: partnerError } = await admin
     .from("media_partners")
     .insert({
       name: companyName,
       company_name: companyName,
-      trial_ends_at: trialEndsAt,
       promotional_credits_balance: 0,
       impression_credits_balance: 0,
       prelaunch_bonus_claimed: false,
@@ -68,7 +67,19 @@ const ensurePartnerWorkspace = async (userId: string, email: string, companyName
     throw memberError
   }
 
+  await provisionTrial(admin, partner.id)
   logActionInfo("trip_media.signup", "partner_workspace_created", { userId, partnerId: partner.id })
+}
+
+// Trial length and welcome credits come from the Starter package defaults in the database.
+// The RPC is idempotent: a workspace is provisioned once, however often signup is retried.
+const provisionTrial = async (admin: ReturnType<typeof createSupabaseAdminClient>, partnerId: string) => {
+  const { data, error } = await admin.rpc("provision_partner_trial", { p_partner_id: partnerId })
+  if (error || (data as { ok?: boolean } | null)?.ok === false) {
+    logActionError("trip_media.signup", "trial_provision_failed", error ?? data, { partnerId })
+    return
+  }
+  logActionInfo("trip_media.signup", "trial_provisioned", { partnerId })
 }
 
 export default async function SignupPage({

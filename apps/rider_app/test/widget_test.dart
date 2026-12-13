@@ -24,6 +24,6 @@ void main() {
 
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Trip Rider'), findsOneWidget);
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Start riding'), findsOneWidget);
   });
 }

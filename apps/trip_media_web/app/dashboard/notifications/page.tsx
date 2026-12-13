@@ -40,7 +40,7 @@ export default async function NotificationsPage() {
             Notifications
           </p>
           <h1 className='mt-2 text-4xl font-black tracking-[-0.04em]'>
-            What's new in your workspace
+            What&apos;s new in your workspace
           </h1>
           <p className='mt-2 max-w-2xl text-sm muted'>
             Activity from creative reviews, campaign moderation, billing, and
@@ -100,7 +100,7 @@ export default async function NotificationsPage() {
           </ul>
         ) : (
           <p className='mt-4 rounded-2xl border border-[var(--border)] bg-white/4 p-4 text-sm muted'>
-            Nothing here yet. We'll log creative reviews, campaign updates,
+            Nothing here yet. We&apos;ll log creative reviews, campaign updates,
             billing alerts, and team changes here as they happen.
           </p>
         )}

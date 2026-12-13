@@ -274,7 +274,7 @@ function CampaignsTab({ partnerId }: { partnerId: string }) {
       hrefLabel="Open campaigns"
     >
       <p className="text-sm muted">
-        Campaigns and per-campaign actions live in the main ad campaign console. Click "Open campaigns" to filter down.
+        Campaigns and per-campaign actions live in the main ad campaign console. Click &ldquo;Open campaigns&rdquo; to filter down.
       </p>
     </Panel>
   )

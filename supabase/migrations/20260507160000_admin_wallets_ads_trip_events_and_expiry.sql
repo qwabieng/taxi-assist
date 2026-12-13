@@ -310,7 +310,7 @@ end;
 $$;
 
 -- Try to schedule a daily sweep if pg_cron is available.
-do $$
+do $do$
 begin
   perform 1 from pg_extension where extname = 'pg_cron';
   if found then
@@ -326,5 +326,4 @@ exception
   when insufficient_privilege then null;
   when others then null;
 end;
-$$;
-
+$do$;

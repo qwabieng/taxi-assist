@@ -616,6 +616,15 @@ class SupabaseService {
     return res;
   }
 
+  /// Short-lived playback URL for a Trip Media creative stored in a private bucket.
+  Future<String> signedAdVideoUrl(
+    String path, {
+    String bucket = 'partner-ad-creatives',
+  }) async {
+    if (path.startsWith('http')) return path;
+    return client.storage.from(bucket).createSignedUrl(path, 15 * 60);
+  }
+
   Future<Map<String, dynamic>> debitWalletForTrip({
     required String tripId,
     required double amount,

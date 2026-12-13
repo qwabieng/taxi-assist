@@ -5,6 +5,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/config/app_environment.dart';
 import 'core/utils/supabase_session_recovery.dart';
 
 /// Trip Driver — bootstrap.
@@ -33,6 +34,12 @@ Future<void> main() async {
     );
   }
 
+  // Fail closed: a staging build must never reach production (and vice versa).
+  AppEnvironment.assertBackend(
+    supabaseUrl: url,
+    bundledEnv: dotenv.env['APP_ENV'],
+  );
+
   await Supabase.initialize(
     url: url ?? '',
     anonKey: anonKey ?? '',
@@ -50,11 +57,7 @@ Future<void> main() async {
   await SentryFlutter.init(
     (options) {
       options.dsn = sentryDsn;
-      options.environment =
-          dotenv.env['SENTRY_ENV'] ??
-          (const bool.fromEnvironment('dart.vm.product')
-              ? 'production'
-              : 'development');
+      options.environment = dotenv.env['SENTRY_ENV'] ?? AppEnvironment.name;
       options.release = dotenv.env['SENTRY_RELEASE'];
 
       options.enableLogs = true;

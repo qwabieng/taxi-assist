@@ -228,8 +228,8 @@ export async function submitCampaignForReview(
   if (!campaign) return { success: false, message: 'Campaign not found.' };
   if (!['DRAFT', 'REJECTED'].includes(campaign.status))
     return { success: false, message: 'Only drafts or rejected campaigns can be submitted.' };
-  if (campaign.payment_status !== 'paid')
-    return { success: false, message: 'Complete payment before submitting for review.' };
+  if (campaign.payment_status !== 'paid' && campaign.payment_status !== 'trial')
+    return { success: false, message: 'Complete payment or use your free trial before submitting for review.' };
 
   const creative = Array.isArray(campaign.creative)
     ? campaign.creative[0]
@@ -254,6 +254,48 @@ export async function submitCampaignForReview(
 
   revalidatePath('/dashboard/campaigns');
   revalidatePath(`/dashboard/campaigns/${parsed.data.campaignId}`);
+  return { success: true };
+}
+
+const TRIAL_ERRORS: Record<string, string> = {
+  already_claimed: 'Your workspace has already used its free trial campaign.',
+  trial_expired: 'Your free trial has ended. Choose a package to run this campaign.',
+  no_credits: 'There are no trial credits left on this workspace.',
+  partner_inactive: 'This workspace is not active.',
+  already_funded: 'This campaign is already paid for.',
+  invalid_status: 'Only draft or rejected campaigns can use the trial.',
+  not_authorized: 'Only owners, admins, and operators can use the trial.',
+};
+
+export async function claimTrialCampaign(input: unknown): Promise<CampaignActionResult> {
+  const context = await getPartnerContext();
+  if (!context) return { success: false, message: 'Not signed in.' };
+  if (!canManageCampaigns(context.member.role))
+    return { success: false, message: TRIAL_ERRORS.not_authorized };
+
+  const parsed = idSchema.safeParse(input);
+  if (!parsed.success) return { success: false, message: 'Invalid campaign reference.' };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('partner_claim_trial_campaign', {
+    p_campaign_id: parsed.data.campaignId,
+    p_partner_id: context.partner.id,
+  });
+
+  if (error) {
+    logActionError('trip_media.campaigns.trial', 'rpc_failed', error);
+    return { success: false, message: 'Could not apply the free trial.' };
+  }
+  const result = data as { ok?: boolean; error?: string } | null;
+  if (!result?.ok) {
+    logActionWarn('trip_media.campaigns.trial', 'rejected', { error: result?.error });
+    return { success: false, message: TRIAL_ERRORS[result?.error ?? ''] ?? 'Could not apply the free trial.' };
+  }
+
+  logActionInfo('trip_media.campaigns.trial', 'claimed', { campaignId: parsed.data.campaignId });
+  revalidatePath('/dashboard/campaigns');
+  revalidatePath(`/dashboard/campaigns/${parsed.data.campaignId}`);
+  revalidatePath('/dashboard');
   return { success: true };
 }
 
