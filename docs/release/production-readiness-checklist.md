@@ -35,7 +35,7 @@ Status key: `[x]` fixed and verified, `[~]` fixed in code, verification pending,
 |---|---|---|
 | 14 | Staging (`twemeqotfdbgfbrrztcd`) and production (`uizzvjborqiclmuzadgq`) config per app | `[x]` mobile `env/<env>.env` + startup guard; Vercel Preview = staging, Production = production |
 | 15 | Flutter staging/production flavors with distinct application ids | `[x]` staging APK verified: `co.taxassist.taxi_assist_rider.staging`, "Trip Rider (Staging)", staging config only |
-| 16 | Production Android signing key | `[!]` no TripApp keystore exists; Gradle refuses production release builds until `android/key.properties` is provided |
+| 16 | Production Android signing key | `[x]` upload keystore created (kept outside the repo, in the `production` GitHub environment); production releases build on GitHub |
 | 17 | Website download centre backed by a release manifest in Supabase Storage | `[x]` staging: rider/driver builds published, download through preview verified (SHA-256 match); production page live, waiting on signed builds |
 | 18 | Vercel preview = staging, production = production env vars and domains | `[x]` all three apps redeployed; tripapp.co.za, admin., media. on production |
 | 19 | CI: lint, typecheck, tests, migration validation | `[x]` all CI jobs green on PR #1, including fresh-database migrate + pgTAP 35/35 |

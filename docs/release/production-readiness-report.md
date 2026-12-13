@@ -66,7 +66,7 @@ APKs are split per ABI because the Supabase project limits uploads to 50 MB (the
 
 ## 6. Owner actions
 
-1. **Signing key.** Create an upload keystore outside the repo and write `apps/<app>_app/android/key.properties` (see `.gitignore`); then `scripts/release/build-android.sh <app> production both` and `scripts/release/publish_android.py <app> production`.
+1. **Signing key: done.** Upload keystore (alias `upload`, RSA 4096, valid ~27 years) is in `~/.config/tripapp/android/` on the release Mac with its `key.properties`, and in the `production` GitHub environment. **Back both files up somewhere safe (e.g. a password manager)**: losing them means you cannot update the apps under the same Play listing without Google's upload-key reset. Certificate SHA-256: `15:B9:07:8D:36:A5:7D:C0:31:4E:37:8A:63:18:20:D0:B6:7E:36:9E:EE:0E:3A:B2:8E:1E:DF:FF:37:B8:5D:03`.
 2. **Secrets.** Fill `scripts/release/secrets.example` into `~/.config/tripapp/<env>.secrets` and run `scripts/release/sync-secrets.sh <env> <file>` for staging and production; redeploy the partner app.
 3. **First admin.** Production starts empty: create the first admin account.
 4. **Optional cleanup.** Remove the unused service role key from the admin project: `cd apps/admin_app && vercel env rm SUPABASE_SERVICE_ROLE_KEY production --confirm-name SUPABASE_SERVICE_ROLE_KEY` (and `preview`).
@@ -76,6 +76,7 @@ APKs are split per ABI because the Supabase project limits uploads to 50 MB (the
 
 | Script | Purpose |
 |---|---|
+| GitHub Actions **Android release** (`gh workflow run android-release.yml -f app=both -f environment=staging -f notes="..."`) | Builds on GitHub and publishes to that environment's download centre; the usual way to release |
 | `scripts/release/build-android.sh <app> <env> [apk\|aab\|both]` | Flavored build with the right config, per-ABI APKs, SHA-256 |
 | `scripts/release/publish_android.py <app> <env>` | Upload to `app-downloads`, update manifest; never overwrites without `--force` |
 | `scripts/release/deploy-web.sh <app> <preview\|production>` | Vercel deploy from the repo root |
