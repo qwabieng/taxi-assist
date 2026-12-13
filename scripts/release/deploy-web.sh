@@ -3,6 +3,8 @@
 #
 #   scripts/release/deploy-web.sh <trip_website|admin_app|trip_media_web> <preview|production>
 #
+# Normally you don't need this: pushes to `staging` deploy staging.tripapp.co.za (+ admin./media.staging)
+# and pushes to `main` deploy production. Use it for one-off deploys.
 # preview    -> Preview env vars    -> staging Supabase (twemeqotfdbgfbrrztcd), behind Vercel protection
 # production -> Production env vars -> production Supabase (uizzvjborqiclmuzadgq), public domains
 # Needs apps/<app>/.vercel/project.json (cd apps/<app> && vercel link --project <name>).
