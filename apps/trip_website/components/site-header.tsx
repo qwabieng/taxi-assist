@@ -6,6 +6,7 @@ const navItems = [
   { href: "/riders", label: "Riders" },
   { href: "/drivers", label: "Drivers" },
   { href: "/advertise", label: "Advertise" },
+  { href: "/download", label: "Download" },
   { href: "/contact", label: "Contact" },
 ]
 
