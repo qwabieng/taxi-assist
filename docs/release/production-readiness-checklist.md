@@ -2,6 +2,8 @@
 
 Audit date: 2026-12-12. Branch: `release/production-readiness`.
 
+Verification (2026-12-13): the 35-test pgTAP suite `supabase/tests/payments_trial_ads_hardening.test.sql` passes on staging, covering the database side of items 2–7, 9–12 and the partner role fix below. App-side changes are covered by tsc/eslint and Flutter analyze/test. Items stay `[~]` until exercised end-to-end with real PayFast sandbox payments and a device.
+
 Status key: `[x]` fixed and verified, `[~]` fixed in code, verification pending, `[ ]` open, `[!]` blocked on a decision or credential.
 
 ## P0: security and money
@@ -31,13 +33,16 @@ Status key: `[x]` fixed and verified, `[~]` fixed in code, verification pending,
 
 | # | Item | Status |
 |---|---|---|
-| 14 | Staging (`twemeqotfdbgfbrrztcd`) and production (`uizzvjborqiclmuzadgq`) config per app | `[ ]` |
-| 15 | Flutter staging/production flavors with distinct application ids | `[ ]` |
-| 16 | Production Android signing key | `[ ]` |
-| 17 | Website download centre backed by a release manifest in Supabase Storage | `[ ]` |
-| 18 | Vercel preview = staging, production = production env vars and domains | `[ ]` |
-| 19 | CI: lint, typecheck, tests, migration validation | `[ ]` |
-| 20 | Server-only secrets set in each environment (service role, PayFast, email) | `[!]` needs the owner to run `scripts/release/sync-secrets.sh` |
+| 14 | Staging (`twemeqotfdbgfbrrztcd`) and production (`uizzvjborqiclmuzadgq`) config per app | `[x]` mobile `env/<env>.env` + startup guard; Vercel Preview = staging, Production = production |
+| 15 | Flutter staging/production flavors with distinct application ids | `[x]` staging APK verified: `co.taxassist.taxi_assist_rider.staging`, "Trip Rider (Staging)", staging config only |
+| 16 | Production Android signing key | `[!]` no TripApp keystore exists; Gradle refuses production release builds until `android/key.properties` is provided |
+| 17 | Website download centre backed by a release manifest in Supabase Storage | `[x]` staging: rider/driver builds published, download through preview verified (SHA-256 match); production page live, waiting on signed builds |
+| 18 | Vercel preview = staging, production = production env vars and domains | `[x]` all three apps redeployed; tripapp.co.za, admin., media. on production |
+| 19 | CI: lint, typecheck, tests, migration validation | `[~]` `.github/workflows/ci.yml` written, not yet run (runs on first push) |
+| 20 | Server-only secrets set in each environment (service role, PayFast, email) | `[!]` service role set in Vercel; PayFast and email need the owner to run `scripts/release/sync-secrets.sh` |
+| 21 | Production database: all migrations and edge functions | `[x]` 41/41 migrations, 6 functions (webhooks without JWT, as on staging) |
+| 22 | `partner_role()` returned NULL for non-members, so `not in (...)` guards let them through (9 RPCs) | `[x]` fixed in `20261213090000`, verified by pgTAP |
+| 23 | Migration `20260507160000` could not apply on a fresh database (nested `$$`) | `[x]` fixed; production applied cleanly |
 
 ## Known gaps, not fixed in this pass
 
@@ -45,4 +50,6 @@ Status key: `[x]` fixed and verified, `[~]` fixed in code, verification pending,
 - `NO_SHOW` trips paid by wallet are not refunded automatically; needs a business rule.
 - Fare uses straight-line distance (existing rule); Directions API is not wired.
 - Paystack remains a placeholder (ADR 003).
+- `clerk-webhook` edge function is deployed on staging but not in the repo; not deployed to production.
+- Production has no admin user yet; create one before using admin.tripapp.co.za.
 - `@clerk/nextjs` is still a dependency of admin and partner apps but unused.
