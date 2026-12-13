@@ -56,9 +56,13 @@ function storageClient() {
 export async function getDownloadsManifest(): Promise<DownloadsManifest | null> {
   const storage = storageClient()
   if (!storage) return null
-  const { data, error } = await storage.from(DOWNLOADS_BUCKET).download("manifest.json")
-  if (error || !data) return null
-  const parsed = manifestSchema.safeParse(JSON.parse(await data.text()))
+  // A fresh signed URL per read: each one is unique, so the storage CDN can never serve a
+  // stale manifest (a plain download of the same path may be cached for up to an hour).
+  const { data: signed, error } = await storage.from(DOWNLOADS_BUCKET).createSignedUrl("manifest.json", 60)
+  if (error || !signed) return null
+  const res = await fetch(signed.signedUrl, { cache: "no-store" })
+  if (!res.ok) return null
+  const parsed = manifestSchema.safeParse(await res.json())
   return parsed.success ? parsed.data : null
 }
 
