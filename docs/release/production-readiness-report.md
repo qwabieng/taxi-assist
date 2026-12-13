@@ -44,11 +44,15 @@ P0/P1 items 1–13 are listed in the checklist. Found during this pass:
 | | Staging | Production |
 |---|---|---|
 | Supabase | `twemeqotfdbgfbrrztcd` | `uizzvjborqiclmuzadgq` |
-| Web (Vercel) | Preview deployments, behind deployment protection | tripapp.co.za, admin.tripapp.co.za, media.tripapp.co.za |
+| Web (Vercel) | `staging` branch: staging.tripapp.co.za, admin.staging.tripapp.co.za, media.staging.tripapp.co.za (Vercel login required) | `main` branch: tripapp.co.za, admin.tripapp.co.za, media.tripapp.co.za |
 | Android app ids | `co.taxassist.taxi_assist_rider.staging`, `co.taxassist.driver.staging` | `co.taxassist.taxi_assist_rider`, `co.taxassist.driver` |
 | Mobile config | `apps/<app>/env/staging.env` (gitignored) | `apps/<app>/env/production.env` (gitignored) |
 
 Mobile apps refuse to start when the compiled environment and the bundled Supabase project disagree; development builds refuse the production project. Only anon keys are bundled; the build script checks the key's claims.
+
+## Release flow
+
+Merge to `staging` → staging sites redeploy against the staging database. Merge `staging` (or a PR) to `main` → production sites redeploy against production. Pull requests get throwaway preview URLs, also on staging data.
 
 ## 5. Android builds
 
