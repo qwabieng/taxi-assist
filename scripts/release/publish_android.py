@@ -27,6 +27,7 @@ import urllib.request
 
 REFS = {"staging": "twemeqotfdbgfbrrztcd", "production": "uizzvjborqiclmuzadgq"}
 BUCKET = "app-downloads"
+MAX_OBJECT_BYTES = 50 * 1024 * 1024
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -127,7 +128,11 @@ def main() -> None:
         "variants": variants,
         "notes": args.notes,
     }
-    if aab.exists():
+    # Supabase caps object size (50 MB on this plan); the AAB is for Play upload, so a
+    # too-large bundle stays a CI artifact / local file instead of failing the release.
+    if aab.exists() and aab.stat().st_size > MAX_OBJECT_BYTES:
+        print(f"skipping {aab.name} ({aab.stat().st_size} bytes): over the storage object limit")
+    elif aab.exists():
         entry["bundlePath"] = f"{prefix}/{aab.name}"
         entry["bundleSha256"] = sha256(aab)
         entry["bundleSizeBytes"] = aab.stat().st_size

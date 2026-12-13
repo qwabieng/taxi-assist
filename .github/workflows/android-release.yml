@@ -1,24 +1,54 @@
 name: Android release
 
-# Manual build of a rider/driver APK + AAB for one environment.
-# Secrets (per GitHub environment "staging" / "production"):
-#   RIDER_ENV / DRIVER_ENV   full contents of apps/<app>_app/env/<env>.env
-#   ANDROID_KEYSTORE_BASE64  upload keystore, base64 (production only)
-#   ANDROID_KEY_PROPERTIES   key.properties with storeFile=upload-keystore.jks (production only)
+# Builds rider/driver APKs (per ABI) + AAB on GitHub and publishes them to the download centre
+# (app-downloads bucket of that environment's Supabase project). Nothing is built locally.
+#
+#   gh workflow run android-release.yml -f app=both -f environment=staging -f notes="..."
+#
+# Secrets, per GitHub environment ("staging" / "production"):
+#   RIDER_ENV / DRIVER_ENV     full contents of apps/<app>_app/env/<env>.env (anon key only)
+#   SUPABASE_SERVICE_ROLE_KEY  service role key of that environment's project (publishing)
+#   ANDROID_KEYSTORE_BASE64    upload keystore, base64 (production only)
+#   ANDROID_KEY_PROPERTIES     key.properties with storeFile=upload-keystore.jks (production only)
 on:
   workflow_dispatch:
     inputs:
       app:
         type: choice
-        options: [rider, driver]
+        options: [both, rider, driver]
+        default: both
       environment:
         type: choice
         options: [staging, production]
+        default: staging
+      notes:
+        description: Release notes shown on the download page
+        type: string
+        default: ""
+      publish:
+        description: Upload to the download centre
+        type: boolean
+        default: true
+      overwrite:
+        description: Replace an already-published build of the same version
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-release-${{ inputs.environment }}
+  cancel-in-progress: false
 
 jobs:
   build:
+    name: ${{ matrix.app }} (${{ inputs.environment }})
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
+    strategy:
+      fail-fast: false
+      # Sequential: both apps update the same manifest.json.
+      max-parallel: 1
+      matrix:
+        app: ${{ inputs.app == 'both' && fromJSON('["rider","driver"]') || fromJSON(format('["{0}"]', inputs.app)) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -31,22 +61,33 @@ jobs:
           cache: true
       - name: Environment config
         env:
-          ENV_FILE: ${{ inputs.app == 'rider' && secrets.RIDER_ENV || secrets.DRIVER_ENV }}
+          ENV_FILE: ${{ matrix.app == 'rider' && secrets.RIDER_ENV || secrets.DRIVER_ENV }}
         run: |
-          test -n "$ENV_FILE" || { echo "missing ${{ inputs.app }} env secret"; exit 1; }
-          printf '%s\n' "$ENV_FILE" > "apps/${{ inputs.app }}_app/env/${{ inputs.environment }}.env"
+          test -n "$ENV_FILE" || { echo "missing ${{ matrix.app }} env secret"; exit 1; }
+          printf '%s\n' "$ENV_FILE" > "apps/${{ matrix.app }}_app/env/${{ inputs.environment }}.env"
       - name: Signing (production)
         if: inputs.environment == 'production'
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
         run: |
-          echo "$KEYSTORE" | base64 -d > "apps/${{ inputs.app }}_app/android/upload-keystore.jks"
-          printf '%s\n' "$KEY_PROPERTIES" > "apps/${{ inputs.app }}_app/android/key.properties"
-      - run: cd "apps/${{ inputs.app }}_app" && flutter pub get
-      - run: scripts/release/build-android.sh "${{ inputs.app }}" "${{ inputs.environment }}" both
+          test -n "$KEYSTORE" && test -n "$KEY_PROPERTIES" || { echo "production signing secrets are not set"; exit 1; }
+          echo "$KEYSTORE" | base64 -d > "apps/${{ matrix.app }}_app/android/upload-keystore.jks"
+          printf '%s\n' "$KEY_PROPERTIES" > "apps/${{ matrix.app }}_app/android/key.properties"
+      - run: cd "apps/${{ matrix.app }}_app" && flutter pub get
+      - run: scripts/release/build-android.sh "${{ matrix.app }}" "${{ inputs.environment }}" both
       - uses: actions/upload-artifact@v4
         with:
-          name: trip-${{ inputs.app }}-${{ inputs.environment }}
-          path: dist/android/${{ inputs.app }}/${{ inputs.environment }}/
+          name: trip-${{ matrix.app }}-${{ inputs.environment }}-${{ github.run_number }}
+          path: dist/android/${{ matrix.app }}/${{ inputs.environment }}/
           retention-days: 30
+      - name: Publish to the download centre
+        if: inputs.publish
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+          args=("${{ matrix.app }}" "${{ inputs.environment }}" --notes "$NOTES")
+          [[ "${{ inputs.overwrite }}" == "true" ]] && args+=(--force)
+          python3 scripts/release/publish_android.py "${args[@]}"
