@@ -1,0 +1,8 @@
+# Web deploys run from the repo root (each Vercel project sets its Root Directory).
+# Keep mobile apps, build outputs and release artifacts out of the upload.
+dist/
+apps/rider_app/
+apps/driver_app/
+**/build/
+**/node_modules/
+**/.next/
