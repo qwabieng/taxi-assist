@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { notifyOwner } from "../_shared/whatsapp.ts"
 
 const encodeValue = (value: string) => encodeURIComponent(value.trim()).replace(/%20/g, "+")
 
@@ -61,6 +62,10 @@ Deno.serve(async (request) => {
       })
       .eq("partner_id", partnerId)
       .eq("package_id", packageId)
+
+    if (paymentStatus === "COMPLETE") {
+      await notifyOwner(`Taxi Assist: partner subscription paid, R${fields.amount_gross}`, `taxi-sub:${eventId}`)
+    }
   }
 
   return Response.json({ ok: true })

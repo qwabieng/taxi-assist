@@ -5,6 +5,7 @@ import { verifyPayfastSignature } from "@/lib/payfast/signature"
 import { validatePayfastItn } from "@/lib/payfast/validate-itn"
 import { logActionError, logActionWarn } from "@/lib/server-action-logger"
 import { createSupabaseAdminClient } from "@/lib/supabase/admin"
+import { notifyOwner } from "@/lib/whatsapp"
 
 // PayFast Instant Transaction Notification. This is the only place a campaign payment
 // becomes complete: signature, PayFast server validation, then amount-checked RPCs.
@@ -69,6 +70,10 @@ export async function POST(request: Request) {
   if (result && result.ok === false && result.error !== "payment_not_complete") {
     // Amount mismatch or double funding: acknowledge so PayFast stops retrying, keep it visible.
     logActionWarn("trip_media.payfast_itn", "confirm_rejected", { kind: parsed.kind, error: result.error })
+  }
+
+  if (paymentStatus === "COMPLETE" && result?.ok !== false) {
+    await notifyOwner(`Trip Media: PayFast payment of R${fields.amount_gross} (${parsed.kind})`, `trip:${eventId}`)
   }
 
   return NextResponse.json({ ok: true, duplicate: Boolean(eventError), result: data })
