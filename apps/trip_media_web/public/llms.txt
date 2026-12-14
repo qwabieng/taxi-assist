@@ -1,0 +1,8 @@
+# Trip Media
+
+> Partner portal for planning, launching and monitoring in-trip advertising campaigns on Trip rides.
+
+## Pages
+- [Home](https://media.tripapp.co.za/): what the portal does
+- [Sign up](https://media.tripapp.co.za/signup): start a partner account
+- [Log in](https://media.tripapp.co.za/login)

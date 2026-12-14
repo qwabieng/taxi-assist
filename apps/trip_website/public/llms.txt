@@ -1,0 +1,12 @@
+# Trip
+
+> A South African ride-hailing platform: verified rides for riders, income for drivers and in-trip media for advertisers.
+
+## Pages
+- [Home](https://tripapp.co.za/)
+- [About](https://tripapp.co.za/about)
+- [Riders](https://tripapp.co.za/riders)
+- [Drivers](https://tripapp.co.za/drivers): how to get approved
+- [Advertise](https://tripapp.co.za/advertise): in-trip media
+- [Download](https://tripapp.co.za/download)
+- [Contact](https://tripapp.co.za/contact)
